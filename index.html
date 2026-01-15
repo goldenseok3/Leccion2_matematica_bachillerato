@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía Interactiva: Operaciones con Números Reales</title>
+    <!-- Fuentes y estilos externos -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* --- 1. IDENTIDAD VISUAL ESCOLARIS --- */
+        :root {
+            --naranja-vibrante: #db6015;
+            --amarillo-dorado: #f7be00;
+            --azul-oscuro: #244b5a;
+            --rojo-ladrillo: #993921;
+            --azul-claro: #f0f8ff;
+            --blanco: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none; /* Evita selección de texto accidental al navegar */
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--azul-claro);
+            overflow: hidden; /* Importante para que no haya scroll */
+        }
+
+        /* --- 2. CONTENEDOR PRINCIPAL (EL "LIBRO") --- */
+        #app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .slide {
+            background-color: var(--blanco);
+            width: 90%;
+            max-width: 1200px;
+            height: 90%;
+            max-height: 720px;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(36, 75, 90, 0.2);
+            padding: 60px 80px;
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease-in-out, transform 0.4s ease-in-out;
+            transform: scale(0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .slide.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: scale(1);
+            z-index: 10;
+        }
+
+        /* --- 3. NAVEGACIÓN --- */
+        .nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 70px;
+            height: 70px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border: 2px solid var(--naranja-vibrante);
+            border-radius: 50%;
+            color: var(--naranja-vibrante);
+            font-size: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-btn:hover {
+            background-color: var(--naranja-vibrante);
+            color: var(--blanco);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .prev-btn { left: 20px; }
+        .next-btn { right: 20px; }
+        
+        /* Ocultar flechas si no son necesarias (primera/última) controlado por JS */
+        .hidden { display: none !important; }
+
+        /* --- 4. TIPOGRAFÍA Y ELEMENTOS --- */
+        h1 { font-size: 48px; color: var(--azul-oscuro); margin-bottom: 10px; line-height: 1.1; }
+        h2 { font-size: 38px; color: var(--azul-oscuro); margin-bottom: 30px; border-bottom: 4px solid var(--amarillo-dorado); display: inline-block; }
+        h3 { font-size: 24px; color: var(--naranja-vibrante); margin-bottom: 15px; }
+        p, li { font-size: 20px; color: #333; line-height: 1.6; margin-bottom: 15px; }
+        
+        .subtitle { font-size: 24px; color: var(--rojo-ladrillo); font-weight: 600; margin-bottom: 20px; display: block; }
+        .materia { font-size: 16px; text-transform: uppercase; letter-spacing: 2px; color: var(--azul-oscuro); font-weight: bold; margin-bottom: 10px; display: block; }
+
+        /* --- 5. LAYOUTS INTERNOS --- */
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            align-items: center;
+            height: 100%;
+        }
+
+        .image-box {
+            border-radius: 12px;
+            overflow: hidden;
+            border: 4px solid var(--amarillo-dorado);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            height: 350px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #fff;
+        }
+
+        .image-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .contain-img img { object-fit: contain; padding: 20px; }
+
+        /* Tarjetas / Tiles */
+        .card-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .card {
+            background: var(--azul-claro);
+            padding: 30px;
+            border-radius: 15px;
+            flex: 1;
+            text-align: center;
+            border-bottom: 5px solid var(--azul-oscuro);
+            transition: transform 0.2s;
+        }
+
+        .card:hover { transform: translateY(-5px); }
+        .card i { font-size: 40px; color: var(--naranja-vibrante); margin-bottom: 15px; }
+
+        /* Interactividad (Details/Summary) */
+        details {
+            background-color: #fff;
+            border: 2px solid var(--azul-oscuro);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+        
+        details[open] { background-color: var(--azul-claro); }
+
+        summary {
+            font-weight: bold;
+            color: var(--naranja-vibrante);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 20px;
+        }
+
+        summary::after { content: '+'; margin-left: auto; font-weight: bold; }
+        details[open] summary::after { content: '-'; }
+
+        .feedback {
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 1px dashed #ccc;
+            font-size: 18px;
+        }
+
+        .correct { color: #2e7d32; font-weight: bold; }
+        .incorrect { color: var(--rojo-ladrillo); }
+        
+        /* Math */
+        math { font-size: 24px; color: var(--azul-oscuro); }
+
+        /* Progress Bar */
+        .progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 8px;
+            background: var(--amarillo-dorado);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Responsive para móviles/tablets */
+        @media (max-width: 900px) {
+            .slide { padding: 40px; width: 95%; height: 95%; }
+            .two-column { grid-template-columns: 1fr; gap: 20px; overflow-y: auto; }
+            h1 { font-size: 32px; }
+            h2 { font-size: 28px; }
+            p, li { font-size: 18px; }
+            .image-box { height: 200px; }
+            .nav-btn { width: 50px; height: 50px; font-size: 20px; }
+            .card-container { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <!-- Botones de Navegación -->
+    <div class="nav-btn prev-btn hidden" onclick="changeSlide(-1)"><i class="fa-solid fa-chevron-left"></i></div>
+    <div class="nav-btn next-btn" onclick="changeSlide(1)"><i class="fa-solid fa-chevron-right"></i></div>
+    <div class="progress-bar" id="progress"></div>
+
+    <!-- DIAPOSITIVA 1: PORTADA -->
+    <div class="slide active" data-index="0">
+        <div style="text-align: center; max-width: 800px; margin: 0 auto;">
+            <span class="materia">Matemáticas | Bachillerato por Madurez</span>
+            <h1>Operaciones con Números Reales</h1>
+            <span class="subtitlea">Lección 2: Entendiendo el lenguaje del universo</span>
+            <div class="image-box" style="border: none; box-shadow: none; height: 300px; margin: 30px 0;">
+                <img src="https://images.unsplash.com/photo-1635070041078-e363dbe005cb?q=80&w=2070&auto=format&fit=crop" alt="Matemáticas abstractas">
+            </div>
+            <p style="font-style: italic; color: #666;">"Las matemáticas no son solo números, son la herramienta para entender tu mundo."</p>
+            <p style="color: var(--naranja-vibrante); font-weight: bold; margin-top: 20px;">Pulsa la flecha derecha para comenzar ➡️</p>
+        </div>
+    </div>
+
+    <!-- DIAPOSITIVA 2: OBJETIVOS -->
+    <div class="slide" data-index="1">
+        <h2>Objetivos de Aprendizaje</h2>
+        <div style="height: 100%; display: flex; flex-direction: column; justify-content: center;">
+            <div class="card-container">
+                <div class="card">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <h3>Clasificar</h3>
+                    <p>Identificar correctamente los números dentro del conjunto de los Reales.</p>
+                </div>
+                <div class="card">
+                    <i class="fa-solid fa-sort-numeric-down"></i>
+                    <h3>Ordenar</h3>
+                    <p>Aplicar la jerarquía de operaciones (PEMDAS) para resolver sin errores.</p>
+                </div>
+                <div class="card">
+                    <i class="fa-solid fa-wallet"></i>
+                    <h3>Aplicar</h3>
+                    <p>Usar estos conceptos en situaciones de la vida real, como presupuestos.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DIAPOSITIVA 3: ACTIVACIÓN -->
+    <div class="slide" data-index="2">
+        <h2>¿Dónde usamos esto?</h2>
+        <div class="two-column">
+            <div>
+                <p>Las operaciones con números reales están en todas partes. Piénsalo:</p>
+                <ul>
+                    <li><strong>Dinero:</strong> Calcular vueltos o descuentos (decimales).</li>
+                    <li><strong>Construcción:</strong> Medir áreas o longitudes (a veces números irracionales como Pi).</li>
+                    <li><strong>Cocina:</strong> Fracciones al seguir una receta (1/2 taza).</li>
+                </ul>
+                <div style="background: var(--e0f7fa); padding: 15px; border-radius: 8px; border-left: 4px solid var(--azul-oscuro); margin-top: 20px;">
+                    <p style="margin:0; font-size: 18px;"><strong>Pregunta rápida:</strong> ¿Cuándo fue la última vez que usaste decimales hoy?</p>
+                </div>
+            </div>
+            <div class="image-box">
+                <img src="https://images.unsplash.com/photo-1580519542036-c47de6196ba5?q=80&w=2071&auto=format&fit=crop" alt="Dinero y cálculos">
+            </div>
+        </div>
+    </div>
+
+    <!-- DIAPOSITIVA 4: CONCEPTOS CLAVE -->
+    <div class="slide" data-index="3">
+        <h2>Conceptos Clave</h2>
+        <div class="two-column">
+            <div class="card" style="text-align: left; background: #fff3e0;">
+                <h3 style="display: flex; align-items: center; gap: 10px;"><span style="font-size: 40px;">ℝ</span> Números Reales</h3>
+                <p>Es la "bolsa grande" que contiene a todos los demás números que usas:</p>
+                <ul>
+                    <li><strong>Naturales (N):</strong> 1, 2, 3...</li>
+                    <li><strong>Enteros (Z):</strong> ...-2, -1, 0, 1...</li>
+                    <li><strong>Racionales (Q):</strong> Fracciones (1/2) y decimales (0.5).</li>
+                    <li><strong>Irracionales (I):</strong> Infinitos como π (3.14159...).</li>
+                </ul>
+            </div>
+            <div class="image-box contain-img">
+                 <!-- Diagrama simulado con CSS/HTML simple o imagen genérica de conjuntos -->
+                 <div style="position: relative; width: 300px; height: 300px; border: 3px solid var(--azul-oscuro); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(36, 75, 90, 0.1);">
+                    <span style="position: absolute; top: 10px; font-weight: bold; color: var(--azul-oscuro);">ℝ Reales</span>
+                    <div style="width: 220px; height: 220px; border: 2px dashed var(--naranja-vibrante); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(219, 96, 21, 0.1);">
+                        <span style="font-size: 14px;">Q Racionales <br> (1/2, 0.25)</span>
+                        <div style="width: 140px; height: 140px; border: 2px dotted var(--azul-oscuro); border-radius: 50%; background: #fff; position: absolute; display: flex; align-items: center; justify-content: center;">
+                             <span style="font-size: 12px;">Z Enteros <br> (-1, 0, 1)</span>
+                        </div>
+                    </div>
+                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DIAPOSITIVA 5: JERARQUÍA (PEMDAS) -->
+    <div class="slide" data-index="4">
+        <h2>Orden de Operaciones (PEMDAS)</h2>
+        <div class="two-column">
+            <div>
+                <p>El orden es vital. Si no lo sigues, el resultado cambia. Imagina vestirte: no puedes ponerte los zapatos antes de los calcetines.</p>
+                <ol style="font-size: 22px; font-weight: bold; color: var(--azul-oscuro);">
+                    <li><span style="color: var(--rojo-ladrillo);">P</span>aréntesis (lo de adentro primero)</li>
+                    <li><span style="color: var(--rojo-ladrillo);">E</span>xponentes y Raíces</li>
+                    <li><span style="color: var(--rojo-ladrillo);">M</span>ultiplicación y <span style="color: var(--rojo-ladrillo);">D</span>ivisión</li>
+                    <li><span style="color: var(--rojo-ladrillo);">A</span>dición y <span style="color: var(--rojo-ladrillo);">S</span>ustracción</li>
+                </ol>
+            </div>
+            <div class="card" style="background: var(--e0f7fa); display: flex; flex-direction: column; justify-content: center;">
+                <p style="font-size: 18px;">Ejemplo visual:</p>
+                <p style="font-size: 30px; font-weight: bold;">10 - 2 x 3 = ?</p>
+                <div style="text-align: left; margin-top: 10px;">
+                    <p>❌ Incorrecto: (10-2) x 3 = 24</p>
+                    <p style="color: var(--naranja-vibrante);">✅ Correcto: 10 - (2x3) = 4</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DIAPOSITIVA 6: ACTIVIDAD 1 -->
+    <div class="slide" data-index="5">
+        <h2>Actividad 1: ¿A quién pertenezco?</h2>
+        <div class="two-column">
+            <div>
+                <p>Analiza el número <strong>-8</strong>.</p>
+                <p>Selecciona la afirmación correcta:</p>
+                
+                <details onclick="resetDetails(this)">
+                    <summary>Es un número Natural</summary>
+                    <div class="feedback incorrect">Incorrecto. Los naturales sirven para contar objetos (1, 2, 3...). No incluyen negativos.</div>
+                </details>
+                
+                <details onclick="resetDetails(this)">
+                    <summary>Es Entero y Real</summary>
+                    <div class="feedback correct">¡Correcto! Es entero (Z) porque es negativo sin decimales, y Real (R) porque todos los enteros son reales.</div>
+                </details>
+                
+                <details onclick="resetDetails(this)">
+                    <summary>Es Irracional</summary>
+                    <div class="feedback incorrect">Incorrecto. Los irracionales tienen decimales infinitos. El -8 es exacto.</div>
+                </details>
+                
+                <p style="font-size: 14px; margin-top: 20px; color: #666;">*Haz clic en otra opción para reintentar.</p>
+            </div>
+            <div class="image-box contain-img">
+                <i class="fa-solid fa-clipboard-question" style="font-size: 120px; color: var(--azul-oscuro);"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- DIAPOSITIVA 7: JUEGO EDUCATIVO -->
+    <div class="slide" data-index="6">
+        <h2>Juego: Encuentra el error</h2>
+        <p>Un estudiante resolvió esto: <math><mn>5</mn><mo>+</mo><mn>5</mn><mo>×</mo><mn>2</mn><mo>=</mo><mn>20</mn></math></p>
+        <p>¿Qué error cometió?</p>
+        
+        <div class="card-container" style="margin-top: 30px;">
+            <details class="card" style="padding: 10px;" onclick="resetDetails(this)">
+                <summary style="justify-content: center;">Sumó primero (5+5)</summary>
+                <div class="feedback correct">
+                    ¡Exacto! Hizo 10 x 2 = 20. <br>
+                    Lo correcto era multiplicar primero: 5 x 2 = 10, y luego sumar el 5: <strong>Total 15</strong>.
+                </div>
+            </details>
+            
+            <details class="card" style="padding: 10px;" onclick="resetDetails(this)">
+                <summary style="justify-content: center;">Multiplicó mal</summary>
+                <div class="feedback incorrect">
+                    No, la multiplicación 5x2 es 10. El error no es de cálculo, es de orden.
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <!-- DIAPOSITIVA 8: APLICACIÓN REAL -->
+    <div class="slide" data-index="7">
+        <h2>Aplicación: Compras en el Supermercado</h2>
+        <div class="two-column">
+            <div>
+                <h3>El Problema</h3>
+                <p>Llevas Q100. Compras 2 cajas de leche (Q12 c/u) y 1 pan (Q15).</p>
+                <p>¿Cómo se escribe esto matemáticamente para saber tu cambio?</p>
+                
+                <div style="background: #fff; border: 2px solid var(--naranja-vibrante); padding: 15px; border-radius: 8px; margin-top: 20px;">
+                    <p style="font-weight: bold; font-size: 24px; text-align: center; color: var(--azul-oscuro);">
+                        100 - (2 x 12 + 15)
+                    </p>
+                </div>
+                
+                <p>1. Primero paréntesis: Multiplicamos (2x12=24). <br>
+                   2. Luego sumamos el pan (24+15=39). <br>
+                   3. Al final restamos del billete (100-39 = 61).</p>
+                <p style="color: var(--naranja-vibrante); font-weight: bold;">Tu cambio es Q61.00</p>
+            </div>
+            <div class="image-box">
+                <img src="https://images.unsplash.com/photo-1554260570-e9689a3418b8?q=80&w=2070&auto=format&fit=crop" alt="Calculadora y recibos">
+            </div>
+        </div>
+    </div>
+
+    <!-- DIAPOSITIVA 9: REPASO Y METACOGNICIÓN -->
+    <div class="slide" data-index="8">
+        <h2>Repaso Final</h2>
+        <div style="display: flex; gap: 20px; align-items: flex-start;">
+            <div style="flex: 1;">
+                <ul style="list-style: none; padding: 0;">
+                    <li style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                        ✅ <strong>Orden:</strong> PEMDAS es la ley.
+                    </li>
+                    <li style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                        ✅ <strong>Conjuntos:</strong> Todos los números que usas son Reales.
+                    </li>
+                    <li style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                        ✅ <strong>Atención:</strong> Un paréntesis cambia todo el resultado.
+                    </li>
+                </ul>
+            </div>
+            <div style="flex: 1; background: var(--blanco); border: 2px solid var(--amarillo-dorado); padding: 20px; border-radius: 12px;">
+                <h3 style="margin-top: 0;">Reflexión</h3>
+                <p style="font-size: 18px;">¿Qué fue lo más difícil hoy?</p>
+                <p style="font-size: 16px; color: #666;">(Tómate un momento para pensarlo)</p>
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+                <p style="font-size: 18px;">¿Cómo usarás esto mañana?</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- DIAPOSITIVA 10: CIERRE -->
+    <div class="slide" data-index="9">
+        <div style="text-align: center;">
+            <div style="width: 120px; height: 120px; background: var(--amarillo-dorado); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 30px auto; color: white; font-size: 60px;">
+                <i class="fa-solid fa-star"></i>
+            </div>
+            <h1>¡Felicidades!</h1>
+            <span class="subtitle">Lección Completada con Éxito</span>
+            <p>Has dado un gran paso en tu aprendizaje de Matemáticas.</p>
+            <p>Recuerda: la práctica hace al maestro.</p>
+            
+            <button onclick="changeSlide(-9)" style="background: var(--azul-oscuro); color: white; border: none; padding: 15px 40px; font-size: 20px; border-radius: 30px; margin-top: 30px; cursor: pointer; transition: transform 0.2s;">
+                <i class="fa-solid fa-rotate-right"></i> Repasar Lección
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- LÓGICA DE NAVEGACIÓN Y APP ---
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    const progressBar = document.getElementById('progress');
+    const prevBtn = document.querySelector('.prev-btn');
+    const nextBtn = document.querySelector('.next-btn');
+
+    function updateNav() {
+        // Actualizar barra de progreso
+        const progress = ((currentSlide + 1) / totalSlides) * 100;
+        progressBar.style.width = `${progress}%`;
+
+        // Mostrar/Ocultar botones
+        if (currentSlide === 0) {
+            prevBtn.classList.add('hidden');
+        } else {
+            prevBtn.classList.remove('hidden');
+        }
+
+        if (currentSlide === totalSlides - 1) {
+            nextBtn.classList.add('hidden');
+        } else {
+            nextBtn.classList.remove('hidden');
+        }
+    }
+
+    function changeSlide(direction) {
+        // Ocultar actual
+        slides[currentSlide].classList.remove('active');
+        
+        // Calcular nuevo índice
+        let newIndex = currentSlide + direction;
+        
+        // Límites
+        if (newIndex < 0) newIndex = 0;
+        if (newIndex >= totalSlides) newIndex = totalSlides - 1;
+        
+        currentSlide = newIndex;
+        
+        // Mostrar nueva
+        slides[currentSlide].classList.add('active');
+        
+        updateNav();
+    }
+
+    // Función para manejar el "reintento" (cerrar otros details si se quiere, o solo lógica visual)
+    function resetDetails(element) {
+        // Esta función permite que al hacer click se sienta interactivo.
+        // Si ya estaba abierto, el click nativo lo cierra (reintento).
+        // Si estaba cerrado, lo abre.
+        // Opcional: Cerrar otros detalles hermanos para limpiar la vista.
+        const parent = element.parentElement;
+        const siblings = parent.querySelectorAll('details');
+        
+        siblings.forEach(sib => {
+            if (sib !== element) {
+                sib.removeAttribute('open');
+            }
+        });
+    }
+
+    // Inicializar
+    updateNav();
+
+</script>
+
+</body>
+</html>
